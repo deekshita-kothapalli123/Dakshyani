@@ -14,18 +14,14 @@ const talent = [
 ];
 let currentRole = "freelancer";
 let selectedRole = "";
-let applications = JSON.parse(localStorage.getItem("deekshaConsultancyApplications") || "[]");
-let postedProjects = JSON.parse(localStorage.getItem("deekshaConsultancyProjects") || "[]");
-let shortlisted = JSON.parse(localStorage.getItem("deekshaConsultancyShortlist") || "[]");
+let applications = JSON.parse(localStorage.getItem("dakshyaniTechnologiesApplications") || "[]");
+let postedProjects = JSON.parse(localStorage.getItem("dakshyaniTechnologiesProjects") || "[]");
+let shortlisted = JSON.parse(localStorage.getItem("dakshyaniTechnologiesShortlist") || "[]");
 
 window.addEventListener("load", () => setTimeout(() => $("#loader").classList.add("done"), 700));
 window.addEventListener("scroll", () => {
  const max = document.documentElement.scrollHeight - innerHeight;
  $("#scrollProgress").style.width = (max > 0 ? scrollY/max*100 : 0) + "%";
-});
-$("#themeToggle").addEventListener("click", () => {
- document.body.classList.toggle("dark-ui");
- $("#themeToggle").textContent = document.body.classList.contains("dark-ui") ? "☾" : "☼";
 });
 const field = $("#particleField");
 for(let i=0;i<35;i++){const p=document.createElement("i");p.className="particle";p.style.left=Math.random()*100+"%";p.style.top=(40+Math.random()*60)+"%";p.style.animationDelay=(-Math.random()*9)+"s";p.style.animationDuration=(6+Math.random()*8)+"s";field.append(p);}
@@ -45,31 +41,33 @@ $("#closeModal").addEventListener("click",closeAuth);
 $("#authModal").addEventListener("click",e=>{if(e.target.id==="authModal")closeAuth()});
 function chooseRole(role){
  selectedRole=role;$(".role-options").classList.add("hidden");$("#authForm").classList.remove("hidden");$("#changeRole").classList.remove("hidden");
- $("#authTitle").textContent=role==="freelancer"?"Your talent journey starts here.":"Let’s build your team.";
- $("#authSubtitle").textContent=role==="freelancer"?"Create your demo freelancer workspace.":"Create your demo company workspace.";
+ $("#authTitle").textContent=role==="freelancer"?"Your talent journey starts here.":role==="factory"?"Let’s build your factory workforce.":"Let’s build your team.";
+ $("#authSubtitle").textContent=role==="freelancer"?"Create your demo freelancer workspace.":role==="factory"?"Create your demo factory workspace.":"Create your demo company workspace.";
 }
 $$("[data-role-choice]").forEach(b=>b.addEventListener("click",()=>chooseRole(b.dataset.roleChoice)));
 $("#changeRole").addEventListener("click",()=>{$(".role-options").classList.remove("hidden");$("#authForm").classList.add("hidden");$("#changeRole").classList.add("hidden");$("#authTitle").textContent="Choose your space."});
 $("#authForm").addEventListener("submit",e=>{
- e.preventDefault();const name=$("#authName").value.trim()|| (selectedRole==="freelancer"?"Alex Morgan":"Studio North");
- localStorage.setItem("deekshaConsultancyUser",JSON.stringify({name,role:selectedRole}));closeAuth();showDashboard(selectedRole,name);
+ e.preventDefault();const name=$("#authName").value.trim()|| (selectedRole==="freelancer"?"Alex Morgan":selectedRole==="factory"?"Factory Team":"Studio North");
+ localStorage.setItem("dakshyaniTechnologiesUser",JSON.stringify({name,role:selectedRole}));closeAuth();showDashboard(selectedRole,name);
 });
 function showDashboard(role,name){
- currentRole=role;$("#landing").classList.add("hidden");$("#freelancerDashboard").classList.toggle("hidden",role!=="freelancer");$("#companyDashboard").classList.toggle("hidden",role!=="company");
+ currentRole=role;$("#landing").classList.add("hidden");$("#freelancerDashboard").classList.toggle("hidden",role!=="freelancer");$("#companyDashboard").classList.toggle("hidden",role!=="company");$("#factoryDashboard").classList.toggle("hidden",role!=="factory");
  if(role==="freelancer"){$("#freelancerGreeting").textContent=`Good evening, ${name} 👋`;$("#freelancerName").textContent=name;$("#profileName").value=name;renderProjects();renderApplications();}
- else{$("#companyGreeting").textContent=`Welcome back, ${name} 👋`;$("#companyName").textContent=name;renderTalent();renderCompanyProjects();renderFeaturedTalent();}
+ else if(role==="company"){$("#companyGreeting").textContent=`Welcome back, ${name} 👋`;$("#companyName").textContent=name;renderTalent();renderCompanyProjects();renderFeaturedTalent();}
+ else{$("#factoryGreeting").textContent=`Welcome back, ${name} 👋`;$("#factoryName").textContent=name;renderFactoryRequests();}
  window.scrollTo(0,0);
 }
-function goHome(){ $("#landing").classList.remove("hidden");$("#freelancerDashboard").classList.add("hidden");$("#companyDashboard").classList.add("hidden");window.scrollTo(0,0); }
+function goHome(){ $("#landing").classList.remove("hidden");$("#freelancerDashboard").classList.add("hidden");$("#companyDashboard").classList.add("hidden");$("#factoryDashboard").classList.add("hidden");window.scrollTo(0,0); }
 $$("[data-home]").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();goHome()}));
-$$("[data-logout]").forEach(b=>b.addEventListener("click",()=>{localStorage.removeItem("deekshaConsultancyUser");goHome();toast("You have logged out.")}));
+$$("[data-logout]").forEach(b=>b.addEventListener("click",()=>{localStorage.removeItem("dakshyaniTechnologiesUser");goHome();toast("You have logged out.")}));
 function activatePanel(role,panel){
- const prefix=role==="freelancer"?"freelancer":"company";
+ const prefix=role==="freelancer"?"freelancer":role==="factory"?"factory":"company";
  $$(`#${prefix}Dashboard .side-link[data-panel]`).forEach(b=>b.classList.toggle("active",b.dataset.panel===panel));
  $$(`#${prefix}Dashboard .dash-panel`).forEach(p=>p.classList.add("hidden"));
  const target=$(`#${prefix}-${panel}`);if(target)target.classList.remove("hidden");
  if(role==="freelancer"&&panel==="applications")renderApplications();
  if(role==="company"&&panel==="manage")renderCompanyProjects();
+ if(role==="factory"&&panel==="history")renderFactoryRequests();
 }
 $$("[data-panel]").forEach(b=>b.addEventListener("click",()=>activatePanel(currentRole,b.dataset.panel)));
 
@@ -82,31 +80,31 @@ function allProjectData(){return [...postedProjects,...sampleProjects]}
 function renderProjects(){
  const html=allProjectData().map(p=>projectCard(p)).join("");
  $("#recommendedProjects").innerHTML=html;$("#allProjects").innerHTML=html;$("#applicationCount").textContent=String(applications.length+3).padStart(2,"0");
- $$("[data-apply]").forEach(b=>b.addEventListener("click",()=>{const id=Number(b.dataset.apply);if(!applications.some(a=>a.id===id)){const p=allProjectData().find(x=>x.id===id);applications.push(p);localStorage.setItem("deekshaConsultancyApplications",JSON.stringify(applications));renderProjects();toast("Application submitted in this demo.");}}));
+ $$("[data-apply]").forEach(b=>b.addEventListener("click",()=>{const id=Number(b.dataset.apply);if(!applications.some(a=>a.id===id)){const p=allProjectData().find(x=>x.id===id);applications.push(p);localStorage.setItem("dakshyaniTechnologiesApplications",JSON.stringify(applications));renderProjects();toast("Application submitted in this demo.");}}));
 }
 function renderApplications(){
  $("#myApplications").innerHTML=applications.length?`<div class="project-list">${applications.map(p=>`<article class="project-item"><div><h4>${escapeHTML(p.title)}</h4><p>${escapeHTML(p.company||"Company")} · ${escapeHTML(p.skill)}</p></div><span class="status">Submitted</span></article>`).join("")}</div>`:`<div class="empty-state">You haven’t applied to any projects yet. Explore projects to get started.</div>`;
 }
 $("#projectSearch").addEventListener("input",e=>{$("#allProjects").innerHTML=allProjectData().filter(p=>(p.title+" "+p.skill+" "+p.company).toLowerCase().includes(e.target.value.toLowerCase())).map(p=>projectCard(p)).join("")||'<div class="empty-state">No matching projects found.</div>';bindApplyButtons()});
-function bindApplyButtons(){$$("[data-apply]").forEach(b=>b.addEventListener("click",()=>{const p=allProjectData().find(x=>x.id===Number(b.dataset.apply));if(p&&!applications.some(a=>a.id===p.id)){applications.push(p);localStorage.setItem("deekshaConsultancyApplications",JSON.stringify(applications));renderProjects();toast("Application submitted in this demo.");}}))}
+function bindApplyButtons(){$$("[data-apply]").forEach(b=>b.addEventListener("click",()=>{const p=allProjectData().find(x=>x.id===Number(b.dataset.apply));if(p&&!applications.some(a=>a.id===p.id)){applications.push(p);localStorage.setItem("dakshyaniTechnologiesApplications",JSON.stringify(applications));renderProjects();toast("Application submitted in this demo.");}}))}
 $("#freelancerProfileForm").addEventListener("submit",e=>{e.preventDefault();toast("Profile saved in this demo session.")});
 $("#postProjectForm").addEventListener("submit",e=>{
  e.preventDefault();const p={id:Date.now(),title:$("#newProjectTitle").value,skill:$("#newProjectSkill").value,budget:"₹"+Number($("#newProjectBudget").value).toLocaleString("en-IN"),time:$("#newProjectTimeline").value,company:$("#companyName").textContent};
- postedProjects.unshift(p);localStorage.setItem("deekshaConsultancyProjects",JSON.stringify(postedProjects));e.target.reset();renderCompanyProjects();$("#activeProjectCount").textContent=String(postedProjects.length+2).padStart(2,"0");activatePanel("company","manage");toast("Project published in this demo.");
+ postedProjects.unshift(p);localStorage.setItem("dakshyaniTechnologiesProjects",JSON.stringify(postedProjects));e.target.reset();renderCompanyProjects();$("#activeProjectCount").textContent=String(postedProjects.length+2).padStart(2,"0");activatePanel("company","manage");toast("Project published in this demo.");
 });
 function talentCard(t){const isShort=shortlisted.includes(t.name);return `<article class="talent-card-small"><div class="talent-avatar">${t.initial}</div><h4>${escapeHTML(t.name)}</h4><p>${escapeHTML(t.title)}</p><div class="skill-tags">${t.skills.map(s=>`<span>${escapeHTML(s)}</span>`).join("")}</div><button class="mini-btn ${isShort?"applied":""}" data-shortlist="${escapeHTML(t.name)}" style="margin-top:14px">${isShort?"Shortlisted ✓":"Shortlist talent +"}</button></article>`}
 function renderTalent(){
  $("#talentDirectory").innerHTML=talent.map(talentCard).join("");bindShortlist();
 }
 function renderFeaturedTalent(){$("#featuredTalent").innerHTML=talent.slice(0,3).map(talentCard).join("");bindShortlist()}
-function bindShortlist(){$$("[data-shortlist]").forEach(b=>b.addEventListener("click",()=>{const name=b.dataset.shortlist;if(!shortlisted.includes(name))shortlisted.push(name);else shortlisted=shortlisted.filter(n=>n!==name);localStorage.setItem("deekshaConsultancyShortlist",JSON.stringify(shortlisted));$("#shortlistCount").textContent=String(shortlisted.length+4).padStart(2,"0");renderTalent();renderFeaturedTalent();toast(shortlisted.includes(name)?"Talent added to shortlist.":"Removed from shortlist.");}))}
+function bindShortlist(){$$("[data-shortlist]").forEach(b=>b.addEventListener("click",()=>{const name=b.dataset.shortlist;if(!shortlisted.includes(name))shortlisted.push(name);else shortlisted=shortlisted.filter(n=>n!==name);localStorage.setItem("dakshyaniTechnologiesShortlist",JSON.stringify(shortlisted));$("#shortlistCount").textContent=String(shortlisted.length+4).padStart(2,"0");renderTalent();renderFeaturedTalent();toast(shortlisted.includes(name)?"Talent added to shortlist.":"Removed from shortlist.");}))}
 $("#talentSearch").addEventListener("input",e=>{$("#talentDirectory").innerHTML=talent.filter(t=>(t.name+" "+t.title+" "+t.skills.join(" ")).toLowerCase().includes(e.target.value.toLowerCase())).map(talentCard).join("")||'<div class="empty-state">No matching talent found.</div>';bindShortlist()});
 function renderCompanyProjects(){
  const list=[...postedProjects,...sampleProjects.slice(0,2)];$("#companyProjectList").innerHTML=list.length?list.map(p=>`<article class="project-item"><div><h4>${escapeHTML(p.title)}</h4><p>${escapeHTML(p.skill)} · ${escapeHTML(p.time||"Flexible")}</p><div class="project-meta"><b>${escapeHTML(p.budget)}</b></div></div><span class="status">Active</span></article>`).join(""):'<div class="empty-state">No projects posted yet.</div>';
 }
 $("#mobileMenu").addEventListener("click",()=>{$(".main-nav").classList.toggle("mobile-open");});
 $$(".main-nav a").forEach(a=>a.addEventListener("click",()=>$(".main-nav").classList.remove("mobile-open")));
-const saved=JSON.parse(localStorage.getItem("deekshaConsultancyUser")||"null");
+const saved=JSON.parse(localStorage.getItem("dakshyaniTechnologiesUser")||"null");
 if(saved)showDashboard(saved.role,saved.name);
 
 // Interactive robot: the complete head turns towards the pointer, with eyes tracking too.
@@ -129,16 +127,7 @@ if(robotStage && robotHead){
   });
 }
 
-// Founder portrait preview (image stays in this browser until a real profile backend is connected).
-const founderPhotoInput = document.querySelector('#founderPhotoInput');
-if(founderPhotoInput){founderPhotoInput.addEventListener('change',e=>{
-  const file=e.target.files && e.target.files[0]; if(!file) return;
-  if(!file.type.startsWith('image/')){toast('Please choose an image file.');return;}
-  const reader=new FileReader();reader.onload=()=>{
-    const img=document.querySelector('#founderPhoto');img.src=reader.result;img.classList.remove('hidden');
-    document.querySelector('#founderPlaceholder').classList.add('hidden');
-  };reader.readAsDataURL(file);
-});}
+// Founder portrait is shown from the bundled founder-photo.jpeg watermark asset.
 
 // Manpower request capture for the company/factory workspace.
 let manpowerRequests=JSON.parse(localStorage.getItem('deekshaManpowerRequests')||'[]');
@@ -153,6 +142,17 @@ if(manpowerForm){manpowerForm.addEventListener('submit',e=>{
  manpowerRequests.unshift(request);localStorage.setItem('deekshaManpowerRequests',JSON.stringify(manpowerRequests));manpowerForm.reset();renderManpowerRequests();toast('Manpower requirement saved in this demo.');
 });}
 renderManpowerRequests();
+
+// Factory dashboard: demo-only local request storage.
+let factoryRequests=JSON.parse(localStorage.getItem('dakshyaniFactoryRequests')||'[]');
+function renderFactoryRequests(){
+ const list=document.querySelector('#factoryRequestHistory');
+ if(list)list.innerHTML=factoryRequests.length?factoryRequests.map(r=>`<article class="project-item"><div><h4>${escapeHTML(r.company)} · ${escapeHTML(r.count)} people</h4><p>${escapeHTML(r.roles)} · ${escapeHTML(r.location)}</p><div class="project-meta"><span>Contact: ${escapeHTML(r.contact)}</span><span>${escapeHTML(r.email)}</span><span>${escapeHTML(r.phone)}</span></div></div><span class="status">Saved</span></article>`).join(''):'<div class="empty-state">No factory manpower requests submitted yet.</div>';
+ const count=document.querySelector('#factoryRequestCount');if(count)count.textContent=String(factoryRequests.length).padStart(2,'0');
+}
+const factoryManpowerForm=document.querySelector('#factoryManpowerForm');
+if(factoryManpowerForm){factoryManpowerForm.addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntries(new FormData(factoryManpowerForm).entries());factoryRequests.unshift({...data,created:new Date().toISOString()});localStorage.setItem('dakshyaniFactoryRequests',JSON.stringify(factoryRequests));factoryManpowerForm.reset();renderFactoryRequests();toast('Factory manpower request saved in this browser demo.');});}
+renderFactoryRequests();
 
 // Contact enquiry prototype. Replace with a secure backend/email integration before going live.
 const contactForm=document.querySelector('#contactForm');
